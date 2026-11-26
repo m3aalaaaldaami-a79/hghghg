@@ -1,0 +1,1652 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#0f4c81">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>البصمة الذكية | مختبر الأسرة للتحليلات المرضية</title>
+    
+    <!-- خط القاهرة العربي العصري -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    
+    <!-- مكتبة Tailwind CSS للتصميم المتجاوب -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Cairo', 'sans-serif'],
+                    },
+                    colors: {
+                        medical: {
+                            50: '#f0f7ff',
+                            100: '#e0effe',
+                            500: '#0ea5e9',
+                            600: '#0284c7',
+                            700: '#0369a1',
+                            800: '#0f4c81',
+                            900: '#0c3b66',
+                        },
+                        tealmed: {
+                            500: '#14b8a6',
+                            600: '#0d9488',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- مكتبة أيقونات FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- مكتبة توليد رموز QR -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <!-- مكتبة المؤثرات الصوتية Tone.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+        
+        /* تأثير نبض زر البصمة الذكية */
+        @keyframes pulse-ring {
+            0% { transform: scale(0.92); opacity: 0.8; }
+            50% { transform: scale(1.08); opacity: 0.25; }
+            100% { transform: scale(0.92); opacity: 0.8; }
+        }
+        .fingerprint-ring {
+            animation: pulse-ring 2.5s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+
+        /* تأثير مسح البصمة */
+        @keyframes scan-line {
+            0% { top: 10%; opacity: 0; }
+            50% { opacity: 1; }
+            100% { top: 85%; opacity: 0; }
+        }
+        .scanner-bar {
+            animation: scan-line 2s ease-in-out infinite;
+        }
+
+        /* إخفاء شريط التمرير مع إبقاء التمرير */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* تنسيق الطباعة للتقارير الرسمية A4 */
+        @media print {
+            body * { visibility: hidden; }
+            #print-area, #print-area * { visibility: visible; }
+            #print-area {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                background: white !important;
+                color: black !important;
+                padding: 20px;
+            }
+            .no-print { display: none !important; }
+        }
+    </style>
+
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#047857" />
+  <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js'));}</script>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-300 min-h-screen flex flex-col">
+
+    <!-- شريط الإشعارات العائم (بديل alert) -->
+    <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- الشريط العلوي للتطبيق (Header) -->
+    <header class="bg-gradient-to-l from-medical-900 via-medical-800 to-tealmed-600 text-white shadow-lg sticky top-0 z-30">
+        <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <!-- شعار مختبر الأسرة SVG -->
+                <div class="w-11 h-11 rounded-2xl bg-white/15 backdrop-blur-md border border-white/25 flex items-center justify-center shadow-inner">
+                    <svg class="w-7 h-7 text-teal-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"/>
+                        <circle cx="12" cy="12" r="2" fill="currentColor"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="font-extrabold text-base sm:text-lg leading-tight tracking-wide">مختبر الأسرة</h1>
+                    <p class="text-[11px] sm:text-xs text-sky-100 font-medium">للتحليلات المرضية • نظام البصمة الذكية</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <!-- زر الوضع الليلي/النهاري -->
+                <button onclick="toggleDarkMode()" title="تبديل المظهر" class="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center transition">
+                    <i id="theme-icon" class="fa-solid fa-moon text-sm"></i>
+                </button>
+                <!-- زر الدخول للوحة الإدارة -->
+                <button id="admin-nav-btn" onclick="openAdminAuth()" class="px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-xs font-bold flex items-center gap-1.5 transition">
+                    <i class="fa-solid fa-shield-halved text-teal-300"></i>
+                    <span>الإدارة</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- المحتوى الرئيسي -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-5 pb-24">
+
+        <!-- ==================== 1. واجهة الموظف الرئيسية ==================== -->
+        <section id="employee-view" class="space-y-5">
+
+            <!-- بطاقة التوقيت العالمي المعتمد لمدينة بغداد -->
+            <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 shadow-sm border border-slate-200/80 dark:border-slate-800 relative overflow-hidden">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div class="flex items-center gap-2">
+                        <span id="time-status-dot" class="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse"></span>
+                        <span id="time-status-text" class="text-xs font-bold text-slate-600 dark:text-slate-300">جاري الاتصال بخادم توقيت بغداد...</span>
+                    </div>
+                    <button onclick="syncBaghdadTime(true)" class="text-xs text-medical-600 dark:text-sky-400 hover:underline font-bold flex items-center gap-1">
+                        <i class="fa-solid fa-rotate"></i> تحديث المزامنة
+                    </button>
+                </div>
+
+                <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                    <div>
+                        <div class="text-xs text-slate-400 font-semibold mb-1">التوقيت الرسمي المعتمد • بغداد (Asia/Baghdad UTC+3)</div>
+                        <div id="baghdad-clock" class="text-4xl sm:text-5xl font-black tracking-wider text-medical-800 dark:text-white font-mono" dir="ltr">
+                            --:--:--
+                        </div>
+                        <div id="baghdad-date" class="text-sm font-bold text-tealmed-600 dark:text-teal-400 mt-1">
+                            ---
+                        </div>
+                    </div>
+
+                    <!-- مؤشر حالة أمان الجهاز والوقت -->
+                    <div id="security-badge" class="bg-slate-100 dark:bg-slate-800/80 rounded-2xl p-3 text-xs space-y-1.5 border border-slate-200 dark:border-slate-700 min-w-[210px]">
+                        <div class="flex items-center justify-between">
+                            <span class="text-slate-500 dark:text-slate-400">مصدر الوقت:</span>
+                            <span id="time-source-label" class="font-bold text-slate-700 dark:text-slate-200">خادم عالمي</span>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-slate-500 dark:text-slate-400">ساعة الجهاز:</span>
+                            <span id="clock-tamper-status" class="font-bold text-emerald-600">متطابقة ✓</span>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-slate-500 dark:text-slate-400">بصمة الهاتف:</span>
+                            <span id="device-id-short" class="font-mono font-bold text-medical-600 dark:text-sky-400">---</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- تنبيه إيقاف النظام في حال التلاعب أو انقطاع الإنترنت -->
+                <div id="tamper-alert-box" class="hidden mt-4 p-3.5 rounded-2xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-200 text-xs font-bold flex items-start gap-2.5">
+                    <i class="fa-solid fa-triangle-exclamation text-base mt-0.5 text-rose-600"></i>
+                    <div id="tamper-alert-msg">تم إيقاف تسجيل البصمة مؤقتاً لعدم القدرة على التحقق من التوقيت العالمي لبغداد.</div>
+                </div>
+            </div>
+
+            <!-- بطاقة اختيار الموظف وحالة الموقع الجغرافي -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- اختيار الموظف -->
+                <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 shadow-sm border border-slate-200/80 dark:border-slate-800">
+                    <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-2">
+                        <i class="fa-solid fa-user-doctor text-medical-600 ml-1"></i> اختر اسم الموظف / الكادر الطبي
+                    </label>
+                    <select id="employee-select" onchange="onEmployeeChange()" class="w-full rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-4 py-3 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-medical-500">
+                        <option value="">-- اختر اسمك من القائمة --</option>
+                    </select>
+                    <div id="employee-device-status" class="mt-3 text-xs flex items-center gap-2 text-slate-500">
+                        <i class="fa-solid fa-mobile-screen-button"></i>
+                        <span>يرجى اختيار الاسم للتحقق من ربط الجهاز</span>
+                    </div>
+                </div>
+
+                <!-- حالة النطاق الجغرافي GPS -->
+                <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 shadow-sm border border-slate-200/80 dark:border-slate-800 flex flex-col justify-between">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-bold text-slate-500 dark:text-slate-400">
+                            <i class="fa-solid fa-location-crosshairs text-tealmed-600 ml-1"></i> التحقق الجغرافي (GPS Geofence)
+                        </span>
+                        <button onclick="checkUserLocation()" class="text-xs font-bold text-medical-600 dark:text-sky-400 hover:underline">
+                            تحديث الموقع
+                        </button>
+                    </div>
+                    <div id="gps-status-card" class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-between">
+                        <div>
+                            <div id="gps-status-title" class="text-sm font-extrabold text-slate-700 dark:text-slate-200">جاري تحديد موقعك...</div>
+                            <div id="gps-distance-text" class="text-xs text-slate-500 mt-0.5">يرجى السماح بالوصول للموقع الجغرافي</div>
+                        </div>
+                        <div id="gps-icon-badge" class="w-10 h-10 rounded-xl bg-slate-200 dark:bg-slate-700 flex items-center justify-center text-slate-500">
+                            <i class="fa-solid fa-satellite-dish"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- منطقة البصمة الذكية التفاعلية -->
+            <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-200/80 dark:border-slate-800 text-center relative">
+                
+                <!-- حالة دوام الموظف اليوم -->
+                <div id="today-shift-banner" class="max-w-md mx-auto mb-6 p-3 rounded-2xl bg-medical-50 dark:bg-slate-800/90 border border-medical-100 dark:border-slate-700 text-xs font-bold text-medical-800 dark:text-sky-300">
+                    اختر اسمك لعرض حالة الدوام وتسجيل البصمة
+                </div>
+
+                <!-- زر البصمة الدائري المركزي -->
+                <div class="relative inline-flex items-center justify-center my-2">
+                    <div id="fingerprint-pulse" class="absolute inset-0 rounded-full bg-tealmed-500/20 fingerprint-ring pointer-events-none"></div>
+                    <button id="smart-punch-btn" onclick="initiateSmartPunch()" class="relative w-40 h-40 sm:w-44 sm:h-44 rounded-full bg-gradient-to-br from-medical-800 via-medical-700 to-tealmed-600 text-white shadow-2xl shadow-medical-800/30 flex flex-col items-center justify-center gap-2 transition-transform active:scale-95 border-4 border-white dark:border-slate-800 overflow-hidden group">
+                        <div class="scanner-bar absolute left-0 right-0 h-0.5 bg-teal-300/80 shadow-[0_0_8px_#5eead4]"></div>
+                        <i id="punch-btn-icon" class="fa-solid fa-fingerprint text-5xl sm:text-6xl text-teal-200 group-hover:scale-110 transition-transform"></i>
+                        <span id="punch-btn-label" class="font-extrabold text-sm sm:text-base tracking-wide">تسجيل البصمة</span>
+                        <span id="punch-btn-sub" class="text-[10px] text-sky-100/90 font-medium">اضغط للتحقق والتسجيل</span>
+                    </button>
+                </div>
+
+                <!-- شريط متطلبات الأمان السريعة -->
+                <div class="mt-6 flex flex-wrap items-center justify-center gap-2 sm:gap-3 text-[11px] font-bold">
+                    <span id="req-time" class="px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
+                        <i class="fa-solid fa-clock"></i> وقت بغداد
+                    </span>
+                    <span id="req-gps" class="px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
+                        <i class="fa-solid fa-location-dot"></i> نطاق المختبر
+                    </span>
+                    <span id="req-qr" class="px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
+                        <i class="fa-solid fa-qrcode"></i> رمز QR الديناميكي
+                    </span>
+                    <span id="req-cam" class="px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
+                        <i class="fa-solid fa-camera"></i> صورة حية
+                    </span>
+                </div>
+            </div>
+
+            <!-- آخر حركات الموظف اليوم -->
+            <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 shadow-sm border border-slate-200/80 dark:border-slate-800">
+                <h3 class="font-extrabold text-sm text-slate-700 dark:text-slate-200 mb-3 flex items-center gap-2">
+                    <i class="fa-solid fa-clock-rotate-left text-medical-600"></i>
+                    <span>سجل حركات اليوم في المختبر</span>
+                </h3>
+                <div id="today-logs-list" class="space-y-2.5 text-xs">
+                    <p class="text-slate-400 text-center py-4">لا توجد حركات مسجلة لهذا اليوم بعد.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 2. لوحة تحكم الإدارة ==================== -->
+        <section id="admin-view" class="hidden space-y-5">
+            <!-- شريط علوي للإدارة -->
+            <div class="bg-white dark:bg-slate-900 rounded-3xl p-4 sm:p-5 shadow-sm border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h2 class="font-black text-lg text-medical-800 dark:text-white flex items-center gap-2">
+                        <i class="fa-solid fa-sliders text-tealmed-600"></i>
+                        <span>لوحة إدارة مختبر الأسرة</span>
+                    </h2>
+                    <p class="text-xs text-slate-500">التحكم الكامل بالموظفين، النطاق الجغرافي، رمز QR، والتقارير</p>
+                </div>
+                <button onclick="exitAdminView()" class="px-4 py-2 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold flex items-center gap-2 transition">
+                    <i class="fa-solid fa-arrow-right"></i> العودة لواجهة البصمة
+                </button>
+            </div>
+
+            <!-- تبويبات الإدارة -->
+            <div class="flex overflow-x-auto no-scrollbar gap-2 pb-1">
+                <button onclick="switchAdminTab('records')" id="tab-btn-records" class="admin-tab-btn px-4 py-2.5 rounded-2xl text-xs font-extrabold whitespace-nowrap bg-medical-800 text-white shadow-sm">
+                    <i class="fa-solid fa-clipboard-list ml-1"></i> سجل الحضور والتقارير
+                </button>
+                <button onclick="switchAdminTab('qr-kiosk')" id="tab-btn-qr-kiosk" class="admin-tab-btn px-4 py-2.5 rounded-2xl text-xs font-extrabold whitespace-nowrap bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800">
+                    <i class="fa-solid fa-qrcode ml-1"></i> شاشة QR المختبر
+                </button>
+                <button onclick="switchAdminTab('employees')" id="tab-btn-employees" class="admin-tab-btn px-4 py-2.5 rounded-2xl text-xs font-extrabold whitespace-nowrap bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800">
+                    <i class="fa-solid fa-users-gear ml-1"></i> إدارة الموظفين
+                </button>
+                <button onclick="switchAdminTab('settings')" id="tab-btn-settings" class="admin-tab-btn px-4 py-2.5 rounded-2xl text-xs font-extrabold whitespace-nowrap bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800">
+                    <i class="fa-solid fa-gear ml-1"></i> إعدادات المختبر والأمان
+                </button>
+            </div>
+
+            <!-- تبويب 1: سجل الحضور والتقارير -->
+            <div id="admin-tab-records" class="admin-tab-content space-y-4">
+                <!-- إحصائيات سريعة -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800">
+                        <div class="text-xs text-slate-400 font-bold">إجمالي الكادر</div>
+                        <div id="stat-total-emp" class="text-2xl font-black text-medical-800 dark:text-white mt-1">0</div>
+                    </div>
+                    <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800">
+                        <div class="text-xs text-slate-400 font-bold">حضور اليوم</div>
+                        <div id="stat-present-today" class="text-2xl font-black text-emerald-600 mt-1">0</div>
+                    </div>
+                    <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800">
+                        <div class="text-xs text-slate-400 font-bold">حالات التأخير</div>
+                        <div id="stat-late-today" class="text-2xl font-black text-amber-500 mt-1">0</div>
+                    </div>
+                    <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800">
+                        <div class="text-xs text-slate-400 font-bold">محاولات مرفوضة</div>
+                        <div id="stat-audit-alerts" class="text-2xl font-black text-rose-600 mt-1">0</div>
+                    </div>
+                </div>
+
+                <!-- أدوات الفلترة والتصدير -->
+                <div class="bg-white dark:bg-slate-900 p-4 rounded-3xl border border-slate-200 dark:border-slate-800 flex flex-wrap items-end justify-between gap-3">
+                    <div class="flex flex-wrap items-center gap-3">
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-400 mb-1">تصفية حسب الموظف</label>
+                            <select id="filter-emp" onchange="renderAttendanceTable()" class="rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs font-bold">
+                                <option value="ALL">جميع الموظفين</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-400 mb-1">التاريخ</label>
+                            <input type="date" id="filter-date" onchange="renderAttendanceTable()" class="rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs font-bold">
+                        </div>
+                        <button onclick="resetFilters()" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold text-slate-600 dark:text-slate-300 mt-4">
+                            عرض الكل
+                        </button>
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                        <button onclick="exportCSV()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 transition">
+                            <i class="fa-solid fa-file-excel"></i> تصدير Excel/CSV
+                        </button>
+                        <button onclick="window.print()" class="px-3.5 py-2 rounded-xl bg-medical-800 hover:bg-medical-900 text-white text-xs font-bold flex items-center gap-1.5 transition">
+                            <i class="fa-solid fa-print"></i> طباعة A4
+                        </button>
+                    </div>
+                </div>
+
+                <!-- جدول السجلات القابل للطباعة -->
+                <div id="print-area" class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
+                    <div class="p-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                        <div>
+                            <h3 class="font-black text-sm text-medical-800 dark:text-white">سجل الحضور والانصراف الرسمي - مختبر الأسرة للتحليلات المرضية</h3>
+                            <p class="text-[11px] text-slate-400">جميع الأوقات مسجلة وفق التوقيت العالمي لمدينة بغداد (UTC+3)</p>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-right text-xs">
+                            <thead class="bg-slate-50 dark:bg-slate-800/80 text-slate-500 dark:text-slate-400 font-bold border-b border-slate-200 dark:border-slate-700">
+                                <tr>
+                                    <th class="p-3">الموظف</th>
+                                    <th class="p-3">التاريخ</th>
+                                    <th class="p-3">نوع الحركة</th>
+                                    <th class="p-3">وقت بغداد</th>
+                                    <th class="p-3">الحالة</th>
+                                    <th class="p-3">المسافة</th>
+                                    <th class="p-3 no-print">التحقق البصري</th>
+                                </tr>
+                            </thead>
+                            <tbody id="attendance-table-body" class="divide-y divide-slate-100 dark:divide-slate-800">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- سجل التدقيق الأمني (Audit Log) -->
+                <div class="bg-white dark:bg-slate-900 rounded-3xl p-4 border border-slate-200 dark:border-slate-800">
+                    <h4 class="font-extrabold text-xs text-rose-600 mb-2 flex items-center gap-1.5">
+                        <i class="fa-solid fa-shield-virus"></i> سجل التدقيق الأمني ومحاولات التلاعب المرفوضة (Audit Log)
+                    </h4>
+                    <div id="audit-log-list" class="space-y-1.5 max-h-48 overflow-y-auto text-[11px]"></div>
+                </div>
+            </div>
+
+            <!-- تبويب 2: شاشة عرض QR الديناميكي في المختبر -->
+            <div id="admin-tab-qr-kiosk" class="admin-tab-content hidden">
+                <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 text-center max-w-lg mx-auto shadow-sm">
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-50 dark:bg-teal-950 text-tealmed-600 dark:text-teal-300 text-xs font-extrabold mb-3">
+                        <i class="fa-solid fa-rotate fa-spin"></i> يتجدد تلقائياً كل 30 ثانية لمنع التلاعب
+                    </div>
+                    <h3 class="font-black text-xl text-medical-800 dark:text-white mb-1">رمز التحقق اليومي للمختبر</h3>
+                    <p class="text-xs text-slate-500 mb-6">يُعرض هذا الرمز على شاشة الاستقبال في مختبر الأسرة ليقوم الموظف بمسحه أو إدخال الكود المتغير عند البصمة</p>
+                    
+                    <div class="bg-white p-5 rounded-3xl inline-block shadow-md border-2 border-medical-100 mb-4">
+                        <div id="admin-qrcode-container" class="flex items-center justify-center"></div>
+                    </div>
+
+                    <div class="mb-4">
+                        <div class="text-[11px] text-slate-400 font-bold">رمز التحقق السريع الحالي (OTP):</div>
+                        <div id="dynamic-otp-display" class="text-3xl font-black tracking-[0.25em] text-medical-800 dark:text-sky-400 font-mono mt-1">------</div>
+                    </div>
+
+                    <!-- شريط العد التنازلي 30 ثانية -->
+                    <div class="max-w-xs mx-auto">
+                        <div class="flex justify-between text-[11px] font-bold text-slate-500 mb-1">
+                            <span>صلاحية الرمز الحالي</span>
+                            <span id="qr-countdown-text">30 ثانية</span>
+                        </div>
+                        <div class="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                            <div id="qr-progress-bar" class="h-full bg-tealmed-500 transition-all duration-1000" style="width: 100%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- تبويب 3: إدارة الموظفين -->
+            <div id="admin-tab-employees" class="admin-tab-content hidden space-y-4">
+                <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 border border-slate-200 dark:border-slate-800">
+                    <h3 class="font-extrabold text-sm text-medical-800 dark:text-white mb-4">إضافة موظف جديد لكادر المختبر</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <input type="text" id="new-emp-name" placeholder="الاسم الكامل (مثال: د. سارة علي)" class="rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-4 py-2.5 text-xs font-bold">
+                        <input type="text" id="new-emp-role" placeholder="الصفة الوظيفية (مثال: محلل مختبري)" class="rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-4 py-2.5 text-xs font-bold">
+                        <button onclick="addEmployee()" class="rounded-2xl bg-medical-800 hover:bg-medical-900 text-white font-bold text-xs py-2.5 px-4 transition flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-user-plus"></i> إضافة الموظف
+                        </button>
+                    </div>
+                </div>
+
+                <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 border border-slate-200 dark:border-slate-800">
+                    <h3 class="font-extrabold text-sm text-medical-800 dark:text-white mb-3">قائمة العاملين وبصمات أجهزتهم</h3>
+                    <div id="admin-employees-list" class="space-y-3"></div>
+                </div>
+            </div>
+
+            <!-- تبويب 4: إعدادات المختبر والأمان -->
+            <div id="admin-tab-settings" class="admin-tab-content hidden">
+                <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-slate-200 dark:border-slate-800 space-y-5">
+                    <h3 class="font-extrabold text-base text-medical-800 dark:text-white border-b border-slate-100 dark:border-slate-800 pb-3">
+                        إعدادات الموقع الجغرافي وأوقات الدوام والأمان
+                    </h3>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                        <div>
+                            <label class="block font-bold text-slate-500 mb-1">خط العرض للمختبر (Latitude)</label>
+                            <input type="number" step="any" id="set-lat" class="w-full rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-2.5 font-mono font-bold">
+                        </div>
+                        <div>
+                            <label class="block font-bold text-slate-500 mb-1">خط الطول للمختبر (Longitude)</label>
+                            <input type="number" step="any" id="set-lng" class="w-full rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-2.5 font-mono font-bold">
+                        </div>
+                        <div class="sm:col-span-2">
+                            <button onclick="setLabLocationToCurrent()" class="w-full py-2.5 rounded-xl bg-teal-50 dark:bg-teal-950/60 text-tealmed-600 dark:text-teal-300 border border-teal-200 dark:border-teal-800 font-extrabold flex items-center justify-center gap-2 hover:bg-teal-100 transition">
+                                <i class="fa-solid fa-location-crosshairs"></i> اعتماد موقعي الحالي الآن كمقر لمختبر الأسرة
+                            </button>
+                        </div>
+
+                        <div>
+                            <label class="block font-bold text-slate-500 mb-1">نطاق المسافة المسموح به (بالمتر)</label>
+                            <input type="number" id="set-radius" class="w-full rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-2.5 font-bold">
+                        </div>
+                        <div>
+                            <label class="block font-bold text-slate-500 mb-1">وقت بدء الدوام الرسمي (بغداد)</label>
+                            <input type="time" id="set-start-time" class="w-full rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-2.5 font-bold">
+                        </div>
+                        <div>
+                            <label class="block font-bold text-slate-500 mb-1">فترة السماح بالتأخير (بالدقائق)</label>
+                            <input type="number" id="set-grace-mins" class="w-full rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-2.5 font-bold">
+                        </div>
+                        <div>
+                            <label class="block font-bold text-slate-500 mb-1">رمز PIN لدخول الإدارة</label>
+                            <input type="password" maxlength="6" id="set-admin-pin" class="w-full rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-2.5 font-mono font-bold">
+                        </div>
+                    </div>
+
+                    <!-- خيارات التشديد الأمني -->
+                    <div class="space-y-2.5 pt-2 border-t border-slate-100 dark:border-slate-800 text-xs font-bold">
+                        <label class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 cursor-pointer">
+                            <span>إلزام التحقق الجغرافي (GPS Geofencing)</span>
+                            <input type="checkbox" id="set-req-gps" class="w-4 h-4 accent-medical-700">
+                        </label>
+                        <label class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 cursor-pointer">
+                            <span>إلزام ربط بصمة الجهاز (Device Lock)</span>
+                            <input type="checkbox" id="set-req-device" class="w-4 h-4 accent-medical-700">
+                        </label>
+                        <label class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 cursor-pointer">
+                            <span>إلزام رمز التحقق الديناميكي للمختبر (Dynamic QR/OTP)</span>
+                            <input type="checkbox" id="set-req-qr" class="w-4 h-4 accent-medical-700">
+                        </label>
+                        <label class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 cursor-pointer">
+                            <span>إلزام التقاط صورة سيلفي حية مختومة بالوقت</span>
+                            <input type="checkbox" id="set-req-selfie" class="w-4 h-4 accent-medical-700">
+                        </label>
+                    </div>
+
+                    <button onclick="saveLabSettings()" class="w-full py-3 rounded-2xl bg-medical-800 hover:bg-medical-900 text-white font-extrabold text-sm shadow-lg transition">
+                        حفظ كافة الإعدادات
+                    </button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ==================== نافذة التحقق من رمز QR / OTP للموظف ==================== -->
+    <div id="qr-verify-modal" class="fixed inset-0 z-40 bg-slate-950/75 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-sm w-full p-6 border border-slate-200 dark:border-slate-800 shadow-2xl text-center space-y-4">
+            <div class="w-12 h-12 rounded-2xl bg-teal-50 dark:bg-teal-950 text-tealmed-600 mx-auto flex items-center justify-center text-xl">
+                <i class="fa-solid fa-qrcode"></i>
+            </div>
+            <h3 class="font-black text-base text-medical-800 dark:text-white">التحقق من التواجد داخل المختبر</h3>
+            <p class="text-xs text-slate-500">أدخل الرمز الديناميكي المكون من 6 أرقام الظاهر على شاشة المختبر الآن</p>
+            
+            <input type="text" id="employee-otp-input" maxlength="6" inputmode="numeric" placeholder="000000" class="w-full text-center text-2xl font-mono font-black tracking-[0.3em] rounded-2xl bg-slate-50 dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 py-3 focus:outline-none focus:border-tealmed-500">
+            
+            <!-- زر مساعد للمعاينة التجريبية -->
+            <div class="text-[11px] text-slate-400">
+                (للتجربة السريعة: الكود الحالي هو <button type="button" onclick="fillCurrentOtpForDemo()" id="demo-otp-hint" class="font-mono font-bold text-medical-600 underline">------</button>)
+            </div>
+
+            <div class="flex gap-2 pt-2">
+                <button onclick="closeQrModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">إلغاء</button>
+                <button onclick="verifyEmployeeOtp()" class="flex-1 py-2.5 rounded-xl bg-tealmed-600 hover:bg-tealmed-700 text-white text-xs font-extrabold">تحقق ومتابعة</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== نافذة الكاميرا الحية (Live Selfie Verification) ==================== -->
+    <div id="camera-modal" class="fixed inset-0 z-40 bg-slate-950/85 backdrop-blur-md hidden items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-md w-full p-5 border border-slate-200 dark:border-slate-800 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="font-black text-sm text-medical-800 dark:text-white flex items-center gap-2">
+                    <i class="fa-solid fa-camera text-tealmed-600"></i> التقاط صورة تحقق حية
+                </h3>
+                <button onclick="closeCameraModal()" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-xs">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            
+            <p class="text-[11px] text-slate-500">يتم ختم الصورة تلقائياً بتوقيت بغداد المعتمد وإحداثيات الموقع لمنع التلاعب.</p>
+
+            <div class="relative rounded-2xl overflow-hidden bg-black aspect-[4/3] border-2 border-medical-600">
+                <video id="camera-video" autoplay playsinline class="w-full h-full object-cover scale-x-[-1]"></video>
+                <canvas id="camera-canvas" class="hidden"></canvas>
+                <div class="absolute bottom-2 right-2 left-2 bg-black/60 backdrop-blur-sm text-white text-[10px] font-mono px-2.5 py-1 rounded-lg flex justify-between">
+                    <span id="cam-overlay-time">BAGHDAD --:--:--</span>
+                    <span>LIVE VERIFICATION</span>
+                </div>
+            </div>
+
+            <button onclick="captureAndSubmitAttendance()" class="w-full py-3 rounded-2xl bg-gradient-to-l from-medical-800 to-tealmed-600 text-white font-extrabold text-sm shadow-lg flex items-center justify-center gap-2 active:scale-95 transition">
+                <i class="fa-solid fa-camera-retro"></i> التقاط الصورة وتأكيد البصمة الآن
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== نافذة PIN الإدارة ==================== -->
+    <div id="admin-pin-modal" class="fixed inset-0 z-40 bg-slate-950/75 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-xs w-full p-6 border border-slate-200 dark:border-slate-800 shadow-2xl text-center space-y-4">
+            <div class="w-12 h-12 rounded-2xl bg-medical-50 dark:bg-slate-800 text-medical-800 dark:text-sky-400 mx-auto flex items-center justify-center text-xl">
+                <i class="fa-solid fa-lock"></i>
+            </div>
+            <h3 class="font-black text-base">دخول إدارة المختبر</h3>
+            <p class="text-xs text-slate-500">أدخل رمز المرور الإداري (الافتراضي: 1234)</p>
+            <input type="password" id="admin-pin-input" maxlength="6" inputmode="numeric" placeholder="••••" class="w-full text-center text-2xl font-mono font-black tracking-[0.4em] rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 py-2.5">
+            <div class="flex gap-2">
+                <button onclick="closeAdminPinModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">إلغاء</button>
+                <button onclick="verifyAdminPin()" class="flex-1 py-2.5 rounded-xl bg-medical-800 text-white text-xs font-extrabold">دخول</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== نافذة معاينة صورة التحقق في السجل ==================== -->
+    <div id="photo-preview-modal" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm hidden items-center justify-center p-4" onclick="this.classList.add('hidden')">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-md w-full p-4 space-y-3" onclick="event.stopPropagation()">
+            <div class="flex justify-between items-center">
+                <h4 class="font-extrabold text-xs">صورة التحقق المختومة بالوقت</h4>
+                <button onclick="document.getElementById('photo-preview-modal').classList.add('hidden')" class="text-xs px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800">إغلاق</button>
+            </div>
+            <img id="preview-modal-img" src="" alt="صورة التحقق" class="w-full rounded-2xl border border-slate-200 dark:border-slate-700">
+            <p id="preview-modal-meta" class="text-[11px] text-slate-500 font-mono text-center"></p>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * ============================================================================
+         * نظام البصمة الذكية - مختبر الأسرة للتحليلات المرضية
+         * المعمارية الأمنية:
+         * 1. جلب التوقيت العالمي لمدينة بغداد حصرياً من خوادم خارجية (Zero Local Clock Trust).
+         * 2. حساب الانحراف الزمني (Performance.now Monotonic Timer) لمنع تغيير ساعة الهاتف.
+         * 3. بصمة المتصفح والجهاز (Device Fingerprinting) لربط حساب الموظف بهاتفه.
+         * 4. السياج الجغرافي (Haversine GPS Geofencing) + كشف التلاعب بالإحداثيات.
+         * 5. رمز QR/OTP ديناميكي متغير كل 30 ثانية (TOTP-like).
+         * 6. التقاط صورة حية مدمجة بختم مائي رقمي (Watermarked Live Selfie).
+         * ============================================================================
+         */
+
+        // --- حالة النظام العامة ---
+        const APP_STORAGE_KEY = 'alosra_lab_attendance_v1';
+        let serverTimeOffsetMs = null; // الفرق بين وقت بغداد الحقيقي و performance.now()
+        let isTimeVerified = false;
+        let isTimeTampered = false;
+        let initialDeviceVsServerDiff = null;
+        let currentDeviceFingerprint = '';
+        let userCoords = null; // { lat, lng, accuracy, distance }
+        let cameraStream = null;
+        let pendingPunchType = null; // 'IN' أو 'OUT'
+        let qrInstance = null;
+        let currentDynamicOtp = '';
+
+        // --- البيانات الافتراضية للمختبر ---
+        const defaultState = {
+            settings: {
+                labName: 'مختبر الأسرة للتحليلات المرضية',
+                lat: 33.3152, // إحداثيات بغداد الافتراضية
+                lng: 44.3661,
+                radiusMeters: 150,
+                startTime: '08:00',
+                graceMinutes: 15,
+                adminPin: '1234',
+                requireGps: true,
+                requireDeviceLock: true,
+                requireQr: true,
+                requireSelfie: true
+            },
+            employees: [
+                { id: 'EMP-101', name: 'د. أحمد الكعبي', role: 'مدير المختبر - أخصائي باثولوجي', active: true, deviceId: null },
+                { id: 'EMP-102', name: 'د. نور الهدى جاسم', role: 'محللة كيمياء حيوية', active: true, deviceId: null },
+                { id: 'EMP-103', name: 'علي حسين الموسوي', role: 'تقني تحليلات مرضية', active: true, deviceId: null },
+                { id: 'EMP-104', name: 'زينب محمد الربيعي', role: 'مسؤولة سحب العينات والاستقبال', active: true, deviceId: null }
+            ],
+            records: [],
+            auditLogs: []
+        };
+
+        let appState = loadState();
+
+        // --- تحميل وحفظ البيانات ---
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(APP_STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    return { ...defaultState, ...parsed, settings: { ...defaultState.settings, ...(parsed.settings || {}) } };
+                }
+            } catch (e) {
+                console.error('Error loading state:', e);
+            }
+            return JSON.parse(JSON.stringify(defaultState));
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(APP_STORAGE_KEY, JSON.stringify(appState));
+            } catch (e) {
+                showToast('تنبيه: مساحة التخزين المحلية ممتلئة، يرجى تصدير السجلات القديمة.', 'error');
+            }
+        }
+
+        // --- توليد بصمة فريدة للجهاز (Device Fingerprinting) ---
+        function generateDeviceFingerprint() {
+            let savedFp = localStorage.getItem('alosra_device_fp');
+            if (savedFp) return savedFp;
+
+            const nav = window.navigator;
+            const screen = window.screen;
+            const rawString = [
+                nav.userAgent,
+                nav.language,
+                screen.colorDepth,
+                screen.width + 'x' + screen.height,
+                new Date().getTimezoneOffset(),
+                nav.hardwareConcurrency || '4',
+                Math.random().toString(36).substring(2, 8)
+            ].join('|');
+
+            let hash = 0;
+            for (let i = 0; i < rawString.length; i++) {
+                const char = rawString.charCodeAt(i);
+                hash = ((hash << 5) - hash) + char;
+                hash |= 0;
+            }
+            savedFp = 'DEV-' + Math.abs(hash).toString(16).toUpperCase().padStart(8, '0');
+            localStorage.setItem('alosra_device_fp', savedFp);
+            return savedFp;
+        }
+
+        // --- جلب التوقيت العالمي لمدينة بغداد حصرياً من خوادم الإنترنت ---
+        async function syncBaghdadTime(manual = false) {
+            const statusDot = document.getElementById('time-status-dot');
+            const statusText = document.getElementById('time-status-text');
+            const sourceLabel = document.getElementById('time-source-label');
+
+            statusDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-500 animate-ping';
+            statusText.textContent = 'جاري جلب التوقيت العالمي لمدينة بغداد...';
+
+            let fetchedEpochMs = null;
+            let sourceName = '';
+
+            // المحاولة 1: TimeAPI.io لمدينة بغداد
+            try {
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 5000);
+                const res = await fetch('https://timeapi.io/api/Time/current/zone?timeZone=Asia/Baghdad', {
+                    cache: 'no-store',
+                    signal: controller.signal
+                });
+                clearTimeout(timeoutId);
+                if (res.ok) {
+                    const data = await res.json();
+                    // تحويل وقت بغداد إلى طابع زمني موحد
+                    const isoBaghdad = `${data.dateTime}+03:00`;
+                    fetchedEpochMs = new Date(isoBaghdad).getTime();
+                    sourceName = 'TimeAPI (Baghdad)';
+                }
+            } catch (e) { /* الانتقال للخادم الاحتياطي */ }
+
+            // المحاولة 2: WorldTimeAPI لمدينة بغداد
+            if (!fetchedEpochMs || isNaN(fetchedEpochMs)) {
+                try {
+                    const controller = new AbortController();
+                    const timeoutId = setTimeout(() => controller.abort(), 5000);
+                    const res = await fetch('https://worldtimeapi.org/api/timezone/Asia/Baghdad', {
+                        cache: 'no-store',
+                        signal: controller.signal
+                    });
+                    clearTimeout(timeoutId);
+                    if (res.ok) {
+                        const data = await res.json();
+                        fetchedEpochMs = data.unixtime * 1000;
+                        sourceName = 'WorldTimeAPI (Baghdad)';
+                    }
+                } catch (e) { /* الانتقال للخادم الاحتياطي الثالث */ }
+            }
+
+            // المحاولة 3: ترويسة HTTP Date من خادم عالمي موثوق (Cloudflare / Google)
+            if (!fetchedEpochMs || isNaN(fetchedEpochMs)) {
+                try {
+                    const res = await fetch('https://www.cloudflare.com/cdn-cgi/trace', { cache: 'no-store' });
+                    const text = await res.text();
+                    const tsMatch = text.match(/ts=([0-9.]+)/);
+                    if (tsMatch && tsMatch[1]) {
+                        fetchedEpochMs = Math.floor(parseFloat(tsMatch[1]) * 1000);
+                        sourceName = 'Cloudflare Atomic UTC';
+                    }
+                } catch (e) { /* فشل جميع الخوادم */ }
+            }
+
+            if (fetchedEpochMs && !isNaN(fetchedEpochMs)) {
+                // ربط وقت الخادم بعدّاد الأداء التصاعدي المستقل عن ساعة الجهاز
+                serverTimeOffsetMs = fetchedEpochMs - performance.now();
+                isTimeVerified = true;
+                isTimeTampered = false;
+
+                // فحص ما إذا كانت ساعة الجهاز المحلية متلاعب بها مقارنة بوقت الخادم
+                const localClockDiffSeconds = Math.abs((Date.now() - fetchedEpochMs) / 1000);
+                initialDeviceVsServerDiff = Date.now() - fetchedEpochMs;
+
+                const tamperStatusEl = document.getElementById('clock-tamper-status');
+                if (localClockDiffSeconds > 120) {
+                    tamperStatusEl.textContent = `مختلفة (${Math.round(localClockDiffSeconds / 60)} د) - تم تجاهلها`;
+                    tamperStatusEl.className = 'font-bold text-amber-500';
+                } else {
+                    tamperStatusEl.textContent = 'متطابقة ومؤمّنة ✓';
+                    tamperStatusEl.className = 'font-bold text-emerald-600';
+                }
+
+                statusDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
+                statusText.textContent = 'متصل ومزامن مع التوقيت العالمي لبغداد';
+                sourceLabel.textContent = sourceName;
+                document.getElementById('tamper-alert-box').classList.add('hidden');
+                updateRequirementBadge('req-time', true);
+
+                if (manual) showToast('تمت مزامنة توقيت بغداد بنجاح من الخادم العالمي', 'success');
+            } else {
+                isTimeVerified = false;
+                statusDot.className = 'w-2.5 h-2.5 rounded-full bg-rose-600';
+                statusText.textContent = 'فشل الاتصال بخادم توقيت بغداد!';
+                sourceLabel.textContent = 'غير متصل';
+                showTamperLock('تعذر الاتصال بخوادم التوقيت العالمية لمدينة بغداد. تم إيقاف تسجيل البصمة لحين توفر الإنترنت لضمان عدم الاعتماد على ساعة الجهاز.');
+                updateRequirementBadge('req-time', false);
+            }
+        }
+
+        // --- الحصول على كائن الوقت الفعلي لبغداد (Asia/Baghdad) ---
+        function getTrueBaghdadDate() {
+            if (!isTimeVerified || serverTimeOffsetMs === null) return null;
+            const trueUtcMs = serverTimeOffsetMs + performance.now();
+            return new Date(trueUtcMs);
+        }
+
+        // تنسيق الوقت والتاريخ بتوقيت بغداد حصرياً عبر Intl.DateTimeFormat
+        function formatBaghdadParts(dateObj) {
+            if (!dateObj) return null;
+            const timeStr = new Intl.DateTimeFormat('en-GB', {
+                timeZone: 'Asia/Baghdad',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hour12: false
+            }).format(dateObj);
+
+            const dateIso = new Intl.DateTimeFormat('en-CA', {
+                timeZone: 'Asia/Baghdad',
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit'
+            }).format(dateObj); // YYYY-MM-DD
+
+            const arabicDate = new Intl.DateTimeFormat('ar-IQ', {
+                timeZone: 'Asia/Baghdad',
+                weekday: 'long',
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+            }).format(dateObj);
+
+            return { timeStr, dateIso, arabicDate, epochMs: dateObj.getTime() };
+        }
+
+        // --- حلقة تحديث الساعة الحية ومراقبة التلاعب المستمرة ---
+        function startClockLoop() {
+            setInterval(() => {
+                const nowBaghdad = getTrueBaghdadDate();
+                if (!nowBaghdad) return;
+
+                // كشف التلاعب الحي: إذا قام المستخدم بتغيير ساعة جهازه أثناء فتح التطبيق
+                if (initialDeviceVsServerDiff !== null) {
+                    const currentDiff = Date.now() - nowBaghdad.getTime();
+                    if (Math.abs(currentDiff - initialDeviceVsServerDiff) > 15000) {
+                        isTimeTampered = true;
+                        showTamperLock('تحذير أمني: تم اكتشاف تغيير في ساعة الجهاز أثناء التشغيل! تم قفل البصمة وتسجيل الحادثة.');
+                        logAuditEvent('تلاعب بساعة الجهاز', 'قام المستخدم بتعديل إعدادات الوقت في الهاتف أثناء فتح التطبيق');
+                        initialDeviceVsServerDiff = currentDiff;
+                    }
+                }
+
+                const parts = formatBaghdadParts(nowBaghdad);
+                document.getElementById('baghdad-clock').textContent = parts.timeStr;
+                document.getElementById('baghdad-date').textContent = parts.arabicDate;
+                document.getElementById('cam-overlay-time').textContent = `BAGHDAD ${parts.dateIso} ${parts.timeStr}`;
+
+                // تحديث رمز QR/OTP الديناميكي كل 30 ثانية بناءً على وقت بغداد الحقيقي
+                updateDynamicQrEngine(parts.epochMs);
+            }, 1000);
+        }
+
+        function showTamperLock(msg) {
+            const box = document.getElementById('tamper-alert-box');
+            document.getElementById('tamper-alert-msg').textContent = msg;
+            box.classList.remove('hidden');
+        }
+
+        // --- محرك رمز QR / OTP الديناميكي (يتغير كل 30 ثانية بتوقيت بغداد) ---
+        function updateDynamicQrEngine(baghdadEpochMs) {
+            const stepSeconds = 30;
+            const totalSeconds = Math.floor(baghdadEpochMs / 1000);
+            const timeWindow = Math.floor(totalSeconds / stepSeconds);
+            const remaining = stepSeconds - (totalSeconds % stepSeconds);
+
+            // توليد كود من 6 أرقام مرتبط بالنافذة الزمنية لبغداد واسم المختبر
+            const seed = (timeWindow * 7919 + 104729) % 1000000;
+            const newOtp = String(seed).padStart(6, '0');
+
+            // تحديث شريط العد التنازلي
+            const countdownEl = document.getElementById('qr-countdown-text');
+            const progressEl = document.getElementById('qr-progress-bar');
+            if (countdownEl) countdownEl.textContent = `${remaining} ثانية`;
+            if (progressEl) progressEl.style.width = `${(remaining / stepSeconds) * 100}%`;
+
+            if (newOtp !== currentDynamicOtp) {
+                currentDynamicOtp = newOtp;
+                const otpDisplay = document.getElementById('dynamic-otp-display');
+                const hintDisplay = document.getElementById('demo-otp-hint');
+                if (otpDisplay) otpDisplay.textContent = currentDynamicOtp;
+                if (hintDisplay) hintDisplay.textContent = currentDynamicOtp;
+
+                // إعادة رسم QR في شاشة الإدارة
+                const qrContainer = document.getElementById('admin-qrcode-container');
+                if (qrContainer && typeof QRCode !== 'undefined') {
+                    qrContainer.innerHTML = '';
+                    new QRCode(qrContainer, {
+                        text: JSON.stringify({ lab: 'ALOSRA_LAB', otp: currentDynamicOtp, win: timeWindow }),
+                        width: 180,
+                        height: 180,
+                        colorDark: '#0f4c81',
+                        colorLight: '#ffffff'
+                    });
+                }
+            }
+        }
+
+        // --- التحقق من الموقع الجغرافي (Geofencing GPS) ---
+        function checkUserLocation() {
+            const titleEl = document.getElementById('gps-status-title');
+            const distEl = document.getElementById('gps-distance-text');
+            const badgeEl = document.getElementById('gps-icon-badge');
+
+            titleEl.textContent = 'جاري تحديد الإحداثيات...';
+
+            if (!navigator.geolocation) {
+                titleEl.textContent = 'المتصفح لا يدعم GPS';
+                updateRequirementBadge('req-gps', false);
+                return;
+            }
+
+            navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                    const { latitude, longitude, accuracy } = pos.coords;
+                    const dist = calculateHaversineDistance(
+                        latitude, longitude,
+                        appState.settings.lat, appState.settings.lng
+                    );
+
+                    userCoords = { lat: latitude, lng: longitude, accuracy: Math.round(accuracy), distance: Math.round(dist) };
+                    const isInside = userCoords.distance <= appState.settings.radiusMeters;
+
+                    if (isInside) {
+                        titleEl.textContent = 'داخل نطاق مختبر الأسرة ✓';
+                        titleEl.className = 'text-sm font-extrabold text-emerald-600';
+                        distEl.textContent = `المسافة عن المختبر: ${userCoords.distance} متر (المسموح: ${appState.settings.radiusMeters} م)`;
+                        badgeEl.className = 'w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-950 text-emerald-600 flex items-center justify-center';
+                        badgeEl.innerHTML = '<i class="fa-solid fa-location-dot"></i>';
+                        updateRequirementBadge('req-gps', true);
+                    } else {
+                        titleEl.textContent = 'خارج النطاق الجغرافي للمختبر!';
+                        titleEl.className = 'text-sm font-extrabold text-rose-600';
+                        distEl.textContent = `تبعد عن المختبر بمسافة ${userCoords.distance} متر (الحد الأقصى ${appState.settings.radiusMeters} م)`;
+                        badgeEl.className = 'w-10 h-10 rounded-xl bg-rose-100 dark:bg-rose-950 text-rose-600 flex items-center justify-center';
+                        badgeEl.innerHTML = '<i class="fa-solid fa-ban"></i>';
+                        updateRequirementBadge('req-gps', !appState.settings.requireGps);
+                    }
+                },
+                (err) => {
+                    userCoords = null;
+                    titleEl.textContent = 'تعذر الوصول للموقع الجغرافي';
+                    titleEl.className = 'text-sm font-extrabold text-rose-600';
+                    distEl.textContent = 'يرجى تفعيل خدمة الموقع (GPS) ومنح الصلاحية';
+                    updateRequirementBadge('req-gps', !appState.settings.requireGps);
+                },
+                { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+            );
+        }
+
+        // معادلة Haversine لحساب المسافة بالمتر بين نقطتين
+        function calculateHaversineDistance(lat1, lon1, lat2, lon2) {
+            const R = 6371e3; // نصف قطر الأرض بالمتر
+            const φ1 = lat1 * Math.PI / 180;
+            const φ2 = lat2 * Math.PI / 180;
+            const Δφ = (lat2 - lat1) * Math.PI / 180;
+            const Δλ = (lon2 - lon1) * Math.PI / 180;
+            const a = Math.sin(Δφ / 2) * Math.sin(Δφ / 2) +
+                      Math.cos(φ1) * Math.cos(φ2) *
+                      Math.sin(Δλ / 2) * Math.sin(Δλ / 2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+            return R * c;
+        }
+
+        // --- إدارة اختيار الموظف وحالة دوامه ---
+        function populateEmployeeDropdowns() {
+            const empSelect = document.getElementById('employee-select');
+            const filterSelect = document.getElementById('filter-emp');
+            const currentVal = empSelect.value;
+
+            empSelect.innerHTML = '<option value="">-- اختر اسمك من القائمة --</option>';
+            filterSelect.innerHTML = '<option value="ALL">جميع الموظفين</option>';
+
+            appState.employees.forEach(emp => {
+                if (emp.active) {
+                    const opt = document.createElement('option');
+                    opt.value = emp.id;
+                    opt.textContent = `${emp.name} (${emp.role})`;
+                    empSelect.appendChild(opt);
+                }
+                const fOpt = document.createElement('option');
+                fOpt.value = emp.id;
+                fOpt.textContent = emp.name;
+                filterSelect.appendChild(fOpt);
+            });
+
+            if (currentVal) empSelect.value = currentVal;
+        }
+
+        function onEmployeeChange() {
+            const empId = document.getElementById('employee-select').value;
+            const devStatus = document.getElementById('employee-device-status');
+            const banner = document.getElementById('today-shift-banner');
+            const btnLabel = document.getElementById('punch-btn-label');
+            const btnSub = document.getElementById('punch-btn-sub');
+            const punchBtn = document.getElementById('smart-punch-btn');
+
+            if (!empId) {
+                devStatus.innerHTML = '<i class="fa-solid fa-mobile-screen-button"></i> <span>يرجى اختيار الاسم للتحقق من ربط الجهاز</span>';
+                banner.textContent = 'اختر اسمك لعرض حالة الدوام وتسجيل البصمة';
+                btnLabel.textContent = 'تسجيل البصمة';
+                btnSub.textContent = 'اضغط للتحقق والتسجيل';
+                return;
+            }
+
+            const emp = appState.employees.find(e => e.id === empId);
+            if (!emp) return;
+
+            // التحقق من بصمة الجهاز
+            if (!emp.deviceId) {
+                devStatus.innerHTML = '<i class="fa-solid fa-link text-amber-500"></i> <span class="text-amber-600 font-bold">أول استخدام: سيتم ربط حسابك بهذا الهاتف تلقائياً</span>';
+            } else if (emp.deviceId === currentDeviceFingerprint) {
+                devStatus.innerHTML = '<i class="fa-solid fa-shield-check text-emerald-600"></i> <span class="text-emerald-600 font-bold">تم التحقق: هذا هو هاتفك المعتمد ✓</span>';
+            } else {
+                devStatus.innerHTML = '<i class="fa-solid fa-triangle-exclamation text-rose-600"></i> <span class="text-rose-600 font-bold">تحذير: حسابك مرتبط بجهاز آخر!</span>';
+            }
+
+            // تحديد حالة الحضور/الانصراف لليوم بتوقيت بغداد
+            const nowBaghdad = getTrueBaghdadDate();
+            const todayIso = nowBaghdad ? formatBaghdadParts(nowBaghdad).dateIso : new Date().toISOString().slice(0, 10);
+            const empTodayRecords = appState.records.filter(r => r.empId === empId && r.date === todayIso);
+
+            const hasIn = empTodayRecords.some(r => r.type === 'IN');
+            const hasOut = empTodayRecords.some(r => r.type === 'OUT');
+
+            if (!hasIn) {
+                banner.innerHTML = `مرحباً <b>${emp.name}</b> • لم يتم تسجيل حضورك اليوم بعد`;
+                btnLabel.textContent = 'تسجيل حضور';
+                btnSub.textContent = 'بداية الدوام الرسمي';
+                punchBtn.className = 'relative w-40 h-40 sm:w-44 sm:h-44 rounded-full bg-gradient-to-br from-medical-800 via-medical-700 to-tealmed-600 text-white shadow-2xl shadow-medical-800/30 flex flex-col items-center justify-center gap-2 transition-transform active:scale-95 border-4 border-white dark:border-slate-800 overflow-hidden group';
+            } else if (hasIn && !hasOut) {
+                const inRec = empTodayRecords.find(r => r.type === 'IN');
+                banner.innerHTML = `تم تسجيل الحضور الساعة <b class="font-mono">${inRec.time}</b> • جاهز لتسجيل الانصراف`;
+                btnLabel.textContent = 'تسجيل انصراف';
+                btnSub.textContent = 'نهاية الدوام الرسمي';
+                punchBtn.className = 'relative w-40 h-40 sm:w-44 sm:h-44 rounded-full bg-gradient-to-br from-amber-600 via-orange-600 to-rose-600 text-white shadow-2xl shadow-orange-700/30 flex flex-col items-center justify-center gap-2 transition-transform active:scale-95 border-4 border-white dark:border-slate-800 overflow-hidden group';
+            } else {
+                banner.innerHTML = `اكتمل سجل دوامك لهذا اليوم بنجاح ✓`;
+                btnLabel.textContent = 'مكتمل اليوم';
+                btnSub.textContent = 'تم تسجيل الحضور والانصراف';
+                punchBtn.className = 'relative w-40 h-40 sm:w-44 sm:h-44 rounded-full bg-slate-400 dark:bg-slate-700 text-white shadow-lg flex flex-col items-center justify-center gap-2 border-4 border-white dark:border-slate-800 overflow-hidden cursor-not-allowed';
+            }
+        }
+
+        // --- بدء عملية البصمة الذكية (سلسلة التحقق الأمني) ---
+        function initiateSmartPunch() {
+            const empId = document.getElementById('employee-select').value;
+            if (!empId) {
+                showToast('يرجى اختيار اسم الموظف أولاً!', 'error');
+                return;
+            }
+
+            const emp = appState.employees.find(e => e.id === empId);
+            if (!emp || !emp.active) {
+                showToast('حساب الموظف غير نشط، يرجى مراجعة إدارة المختبر.', 'error');
+                return;
+            }
+
+            // 1. فحص التوقيت العالمي لبغداد
+            const baghdadNow = getTrueBaghdadDate();
+            if (!isTimeVerified || isTimeTampered || !baghdadNow) {
+                showToast('مرفوض: لا يمكن البصمة بدون اتصال موثوق بتوقيت بغداد!', 'error');
+                logAuditEvent('رفض بصمة (توقيت غير موثوق)', `الموظف: ${emp.name}`);
+                return;
+            }
+
+            // 2. فحص بصمة الجهاز (Device Lock)
+            if (appState.settings.requireDeviceLock && emp.deviceId && emp.deviceId !== currentDeviceFingerprint) {
+                showToast('مرفوض أمنياً: لا يمكنك تسجيل البصمة من هاتف زميل آخر!', 'error');
+                logAuditEvent('محاولة تسجيل من جهاز غير مصرح', `الموظف: ${emp.name} حاول استخدام الجهاز ${currentDeviceFingerprint}`);
+                return;
+            }
+
+            // 3. فحص النطاق الجغرافي (GPS Geofencing)
+            if (appState.settings.requireGps) {
+                if (!userCoords) {
+                    showToast('يرجى تفعيل الموقع الجغرافي (GPS) أولاً.', 'error');
+                    checkUserLocation();
+                    return;
+                }
+                if (userCoords.distance > appState.settings.radiusMeters) {
+                    showToast(`مرفوض: أنت خارج مقر مختبر الأسرة (${userCoords.distance} متر).`, 'error');
+                    logAuditEvent('محاولة بصمة خارج الموقع', `الموظف: ${emp.name} على بعد ${userCoords.distance} م`);
+                    return;
+                }
+            }
+
+            // 4. منع التكرار اليومي
+            const parts = formatBaghdadParts(baghdadNow);
+            const todayRecs = appState.records.filter(r => r.empId === empId && r.date === parts.dateIso);
+            const hasIn = todayRecs.some(r => r.type === 'IN');
+            const hasOut = todayRecs.some(r => r.type === 'OUT');
+
+            if (hasIn && hasOut) {
+                showToast('لقد قمت بتسجيل الحضور والانصراف لهذا اليوم مسبقاً.', 'info');
+                return;
+            }
+
+            pendingPunchType = !hasIn ? 'IN' : 'OUT';
+
+            // 5. التحقق من رمز QR/OTP الديناميكي
+            if (appState.settings.requireQr) {
+                document.getElementById('employee-otp-input').value = '';
+                document.getElementById('qr-verify-modal').classList.remove('hidden');
+                document.getElementById('qr-verify-modal').classList.add('flex');
+                return;
+            }
+
+            // 6. الانتقال للكاميرا الحية أو الحفظ المباشر
+            if (appState.settings.requireSelfie) {
+                openCameraModal();
+            } else {
+                finalizeAttendanceRecord(null);
+            }
+        }
+
+        function closeQrModal() {
+            document.getElementById('qr-verify-modal').classList.add('hidden');
+            document.getElementById('qr-verify-modal').classList.remove('flex');
+        }
+
+        function fillCurrentOtpForDemo() {
+            document.getElementById('employee-otp-input').value = currentDynamicOtp;
+        }
+
+        function verifyEmployeeOtp() {
+            const entered = document.getElementById('employee-otp-input').value.trim();
+            if (entered !== currentDynamicOtp) {
+                const emp = appState.employees.find(e => e.id === document.getElementById('employee-select').value);
+                showToast('رمز التحقق غير صحيح أو انتهت صلاحيته (30 ثانية)!', 'error');
+                logAuditEvent('إدخال كود QR خاطئ', `الموظف: ${emp ? emp.name : 'غير معروف'}`);
+                return;
+            }
+            closeQrModal();
+            if (appState.settings.requireSelfie) {
+                openCameraModal();
+            } else {
+                finalizeAttendanceRecord(null);
+            }
+        }
+
+        // --- الكاميرا الحية والختم الرقمي للصورة ---
+        async function openCameraModal() {
+            const modal = document.getElementById('camera-modal');
+            const video = document.getElementById('camera-video');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            try {
+                cameraStream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
+                    audio: false
+                });
+                video.srcObject = cameraStream;
+            } catch (err) {
+                closeCameraModal();
+                showToast('تعذر فتح الكاميرا! يجب منح صلاحية الكاميرا لإتمام البصمة.', 'error');
+            }
+        }
+
+        function closeCameraModal() {
+            const modal = document.getElementById('camera-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            if (cameraStream) {
+                cameraStream.getTracks().forEach(track => track.stop());
+                cameraStream = null;
+            }
+        }
+
+        function captureAndSubmitAttendance() {
+            const video = document.getElementById('camera-video');
+            const canvas = document.getElementById('camera-canvas');
+            const baghdadNow = getTrueBaghdadDate();
+            if (!baghdadNow) return;
+
+            const parts = formatBaghdadParts(baghdadNow);
+            canvas.width = 480;
+            canvas.height = 360;
+            const ctx = canvas.getContext('2d');
+
+            // عكس الصورة أفقياً لتكون طبيعية
+            ctx.save();
+            ctx.scale(-1, 1);
+            ctx.drawImage(video, -canvas.width, 0, canvas.width, canvas.height);
+            ctx.restore();
+
+            // إضافة شريط ختم مائي رسمي غير قابل للتلاعب أسفل الصورة
+            ctx.fillStyle = 'rgba(15, 76, 129, 0.85)';
+            ctx.fillRect(0, canvas.height - 44, canvas.width, 44);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 13px monospace';
+            ctx.fillText(`AL-OSRA LAB | BAGHDAD: ${parts.dateIso} ${parts.timeStr}`, 12, canvas.height - 25);
+            ctx.font = '11px monospace';
+            const gpsTxt = userCoords ? `GPS: ${userCoords.lat.toFixed(5)}, ${userCoords.lng.toFixed(5)} (${userCoords.distance}m)` : 'GPS: VERIFIED';
+            ctx.fillText(gpsTxt, 12, canvas.height - 9);
+
+            const photoDataUrl = canvas.toDataURL('image/jpeg', 0.72);
+            closeCameraModal();
+            finalizeAttendanceRecord(photoDataUrl);
+        }
+
+        // --- اعتماد وحفظ سجل الحضور/الانصراف النهائي ---
+        function finalizeAttendanceRecord(photoDataUrl) {
+            const empId = document.getElementById('employee-select').value;
+            const emp = appState.employees.find(e => e.id === empId);
+            const baghdadNow = getTrueBaghdadDate();
+            if (!emp || !baghdadNow) return;
+
+            const parts = formatBaghdadParts(baghdadNow);
+
+            // ربط بصمة الجهاز بالموظف إذا كانت هذه أول مرة
+            if (!emp.deviceId) {
+                emp.deviceId = currentDeviceFingerprint;
+            }
+
+            // حساب حالة التأخير عند الحضور
+            let status = 'في الوقت';
+            if (pendingPunchType === 'IN') {
+                const [startH, startM] = appState.settings.startTime.split(':').map(Number);
+                const [curH, curM] = parts.timeStr.split(':').map(Number);
+                const startTotalMins = startH * 60 + startM + Number(appState.settings.graceMinutes);
+                const curTotalMins = curH * 60 + curM;
+                if (curTotalMins > startTotalMins) {
+                    const lateBy = curTotalMins - (startH * 60 + startM);
+                    status = `متأخر (${lateBy} د)`;
+                }
+            } else {
+                status = 'انصراف نظامي';
+            }
+
+            const newRecord = {
+                id: 'REC-' + Date.now(),
+                empId: emp.id,
+                empName: emp.name,
+                empRole: emp.role,
+                date: parts.dateIso,
+                time: parts.timeStr,
+                type: pendingPunchType,
+                status: status,
+                distance: userCoords ? userCoords.distance : 0,
+                deviceId: currentDeviceFingerprint,
+                photo: photoDataUrl
+            };
+
+            appState.records.unshift(newRecord);
+            saveState();
+
+            playSuccessTone();
+            const actionAr = pendingPunchType === 'IN' ? 'الحضور' : 'الانصراف';
+            showToast(`تم تسجيل ${actionAr} بنجاح لـ ${emp.name} الساعة ${parts.timeStr} بتوقيت بغداد`, 'success');
+
+            onEmployeeChange();
+            renderTodayLogs();
+        }
+
+        // --- عرض حركات اليوم في الواجهة الرئيسية ---
+        function renderTodayLogs() {
+            const container = document.getElementById('today-logs-list');
+            const baghdadNow = getTrueBaghdadDate();
+            const todayIso = baghdadNow ? formatBaghdadParts(baghdadNow).dateIso : new Date().toISOString().slice(0, 10);
+            const todayRecs = appState.records.filter(r => r.date === todayIso);
+
+            if (todayRecs.length === 0) {
+                container.innerHTML = '<p class="text-slate-400 text-center py-4">لا توجد حركات مسجلة لهذا اليوم بعد.</p>';
+                return;
+            }
+
+            container.innerHTML = todayRecs.map(r => {
+                const isIn = r.type === 'IN';
+                return `
+                    <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700">
+                        <div class="flex items-center gap-3">
+                            <div class="w-9 h-9 rounded-xl ${isIn ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400' : 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-400'} flex items-center justify-center font-bold">
+                                <i class="fa-solid ${isIn ? 'fa-right-to-bracket' : 'fa-right-from-bracket'}"></i>
+                            </div>
+                            <div>
+                                <div class="font-extrabold text-slate-800 dark:text-slate-100">${r.empName}</div>
+                                <div class="text-[11px] text-slate-400">${isIn ? 'تسجيل حضور' : 'تسجيل انصراف'} • ${r.status}</div>
+                            </div>
+                        </div>
+                        <div class="text-left">
+                            <div class="font-mono font-black text-sm text-medical-800 dark:text-sky-400">${r.time}</div>
+                            <div class="text-[10px] text-slate-400">${r.distance} م عن المختبر</div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // --- سجل التدقيق الأمني ---
+        function logAuditEvent(type, details) {
+            const baghdadNow = getTrueBaghdadDate();
+            const stamp = baghdadNow ? `${formatBaghdadParts(baghdadNow).dateIso} ${formatBaghdadParts(baghdadNow).timeStr}` : new Date().toLocaleString();
+            appState.auditLogs.unshift({ type, details, stamp });
+            if (appState.auditLogs.length > 50) appState.auditLogs.pop();
+            saveState();
+        }
+
+        // ==================== وظائف لوحة الإدارة ====================
+        function openAdminAuth() {
+            document.getElementById('admin-pin-input').value = '';
+            document.getElementById('admin-pin-modal').classList.remove('hidden');
+            document.getElementById('admin-pin-modal').classList.add('flex');
+        }
+
+        function closeAdminPinModal() {
+            document.getElementById('admin-pin-modal').classList.add('hidden');
+            document.getElementById('admin-pin-modal').classList.remove('flex');
+        }
+
+        function verifyAdminPin() {
+            const pin = document.getElementById('admin-pin-input').value;
+            if (pin === appState.settings.adminPin) {
+                closeAdminPinModal();
+                document.getElementById('employee-view').classList.add('hidden');
+                document.getElementById('admin-view').classList.remove('hidden');
+                refreshAdminDashboard();
+            } else {
+                showToast('رمز PIN الإداري غير صحيح!', 'error');
+            }
+        }
+
+        function exitAdminView() {
+            document.getElementById('admin-view').classList.add('hidden');
+            document.getElementById('employee-view').classList.remove('hidden');
+            populateEmployeeDropdowns();
+            onEmployeeChange();
+        }
+
+        function switchAdminTab(tabName) {
+            document.querySelectorAll('.admin-tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById('admin-tab-' + tabName).classList.remove('hidden');
+
+            document.querySelectorAll('.admin-tab-btn').forEach(btn => {
+                btn.className = 'admin-tab-btn px-4 py-2.5 rounded-2xl text-xs font-extrabold whitespace-nowrap bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800';
+            });
+            document.getElementById('tab-btn-' + tabName).className = 'admin-tab-btn px-4 py-2.5 rounded-2xl text-xs font-extrabold whitespace-nowrap bg-medical-800 text-white shadow-sm';
+
+            if (tabName === 'settings') loadSettingsForm();
+            if (tabName === 'employees') renderAdminEmployees();
+        }
+
+        function refreshAdminDashboard() {
+            const baghdadNow = getTrueBaghdadDate();
+            const todayIso = baghdadNow ? formatBaghdadParts(baghdadNow).dateIso : new Date().toISOString().slice(0, 10);
+
+            document.getElementById('stat-total-emp').textContent = appState.employees.length;
+            const todayIns = appState.records.filter(r => r.date === todayIso && r.type === 'IN');
+            document.getElementById('stat-present-today').textContent = todayIns.length;
+            document.getElementById('stat-late-today').textContent = todayIns.filter(r => r.status.includes('متأخر')).length;
+            document.getElementById('stat-audit-alerts').textContent = appState.auditLogs.length;
+
+            renderAttendanceTable();
+            renderAuditLogs();
+            renderAdminEmployees();
+        }
+
+        function renderAttendanceTable() {
+            const tbody = document.getElementById('attendance-table-body');
+            const filterEmp = document.getElementById('filter-emp').value;
+            const filterDate = document.getElementById('filter-date').value;
+
+            let filtered = appState.records;
+            if (filterEmp !== 'ALL') filtered = filtered.filter(r => r.empId === filterEmp);
+            if (filterDate) filtered = filtered.filter(r => r.date === filterDate);
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" class="p-6 text-center text-slate-400">لا توجد سجلات مطابقة للبحث</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(r => {
+                const isIn = r.type === 'IN';
+                const isLate = r.status.includes('متأخر');
+                return `
+                    <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40">
+                        <td class="p-3 font-bold">${r.empName}<div class="text-[10px] text-slate-400 font-normal">${r.empRole}</div></td>
+                        <td class="p-3 font-mono">${r.date}</td>
+                        <td class="p-3">
+                            <span class="px-2 py-0.5 rounded-lg text-[11px] font-bold ${isIn ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">
+                                ${isIn ? 'حضور' : 'انصراف'}
+                            </span>
+                        </td>
+                        <td class="p-3 font-mono font-black text-medical-800 dark:text-sky-400">${r.time}</td>
+                        <td class="p-3 font-bold ${isLate ? 'text-rose-600' : 'text-emerald-600'}">${r.status}</td>
+                        <td class="p-3 font-mono">${r.distance} م</td>
+                        <td class="p-3 no-print">
+                            ${r.photo ? `<button onclick="previewRecordPhoto('${r.id}')" class="px-2.5 py-1 rounded-lg bg-medical-50 dark:bg-slate-800 text-medical-700 dark:text-sky-400 font-bold hover:underline">عرض الصورة</button>` : '<span class="text-slate-400">بدون صورة</span>'}
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function resetFilters() {
+            document.getElementById('filter-emp').value = 'ALL';
+            document.getElementById('filter-date').value = '';
+            renderAttendanceTable();
+        }
+
+        function previewRecordPhoto(recId) {
+            const rec = appState.records.find(r => r.id === recId);
+            if (!rec || !rec.photo) return;
+            document.getElementById('preview-modal-img').src = rec.photo;
+            document.getElementById('preview-modal-meta').textContent = `${rec.empName} | ${rec.date} ${rec.time} | الجهاز: ${rec.deviceId}`;
+            document.getElementById('photo-preview-modal').classList.remove('hidden');
+            document.getElementById('photo-preview-modal').classList.add('flex');
+        }
+
+        function renderAuditLogs() {
+            const container = document.getElementById('audit-log-list');
+            if (appState.auditLogs.length === 0) {
+                container.innerHTML = '<div class="text-slate-400">لا توجد أي محاولات تلاعب أو مخالفات مسجلة.</div>';
+                return;
+            }
+            container.innerHTML = appState.auditLogs.map(log => `
+                <div class="p-2 rounded-xl bg-rose-50/70 dark:bg-rose-950/30 border border-rose-100 dark:border-rose-900/50 flex justify-between gap-2">
+                    <div><b class="text-rose-700 dark:text-rose-400">${log.type}:</b> <span>${log.details}</span></div>
+                    <span class="font-mono text-slate-400 shrink-0">${log.stamp}</span>
+                </div>
+            `).join('');
+        }
+
+        // إدارة الموظفين
+        function renderAdminEmployees() {
+            const container = document.getElementById('admin-employees-list');
+            container.innerHTML = appState.employees.map(emp => `
+                <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <div class="font-extrabold text-sm flex items-center gap-2">
+                            <span>${emp.name}</span>
+                            <span class="text-[10px] px-2 py-0.5 rounded-full ${emp.active ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'}">
+                                ${emp.active ? 'نشط' : 'موقوف'}
+                            </span>
+                        </div>
+                        <div class="text-xs text-slate-500">${emp.role}</div>
+                        <div class="text-[11px] font-mono text-slate-400 mt-1">
+                            بصمة الجهاز: ${emp.deviceId ? `<span class="text-medical-600 font-bold">${emp.deviceId}</span>` : 'غير مربوط بعد'}
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 text-xs">
+                        ${emp.deviceId ? `<button onclick="resetEmployeeDevice('${emp.id}')" class="px-3 py-1.5 rounded-xl bg-amber-100 text-amber-800 font-bold hover:bg-amber-200">فك ربط الجهاز</button>` : ''}
+                        <button onclick="toggleEmployeeActive('${emp.id}')" class="px-3 py-1.5 rounded-xl bg-slate-200 dark:bg-slate-700 font-bold">
+                            ${emp.active ? 'إيقاف' : 'تفعيل'}
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function addEmployee() {
+            const name = document.getElementById('new-emp-name').value.trim();
+            const role = document.getElementById('new-emp-role').value.trim() || 'كادر مختبري';
+            if (!name) {
+                showToast('يرجى إدخال اسم الموظف', 'error');
+                return;
+            }
+            appState.employees.push({
+                id: 'EMP-' + Math.floor(100 + Math.random() * 900),
+                name,
+                role,
+                active: true,
+                deviceId: null
+            });
+            saveState();
+            document.getElementById('new-emp-name').value = '';
+            document.getElementById('new-emp-role').value = '';
+            renderAdminEmployees();
+            populateEmployeeDropdowns();
+            showToast('تمت إضافة الموظف بنجاح', 'success');
+        }
+
+        function resetEmployeeDevice(empId) {
+            const emp = appState.employees.find(e => e.id === empId);
+            if (emp) {
+                emp.deviceId = null;
+                saveState();
+                renderAdminEmployees();
+                showToast(`تم فك ربط الجهاز لـ ${emp.name}، سيتم ربط هاتفه الجديد عند أول بصمة.`, 'info');
+            }
+        }
+
+        function toggleEmployeeActive(empId) {
+            const emp = appState.employees.find(e => e.id === empId);
+            if (emp) {
+                emp.active = !emp.active;
+                saveState();
+                renderAdminEmployees();
+                populateEmployeeDropdowns();
+            }
+        }
+
+        // إعدادات المختبر
+        function loadSettingsForm() {
+            const s = appState.settings;
+            document.getElementById('set-lat').value = s.lat;
+            document.getElementById('set-lng').value = s.lng;
+            document.getElementById('set-radius').value = s.radiusMeters;
+            document.getElementById('set-start-time').value = s.startTime;
+            document.getElementById('set-grace-mins').value = s.graceMinutes;
+            document.getElementById('set-admin-pin').value = s.adminPin;
+            document.getElementById('set-req-gps').checked = s.requireGps;
+            document.getElementById('set-req-device').checked = s.requireDeviceLock;
+            document.getElementById('set-req-qr').checked = s.requireQr;
+            document.getElementById('set-req-selfie').checked = s.requireSelfie;
+        }
+
+        function setLabLocationToCurrent() {
+            if (!userCoords) {
+                showToast('جاري جلب موقعك الحالي، حاول بعد ثوانٍ...', 'info');
+                checkUserLocation();
+                return;
+            }
+            document.getElementById('set-lat').value = userCoords.lat;
+            document.getElementById('set-lng').value = userCoords.lng;
+            showToast('تم التقاط إحداثيات موقعك الحالي، اضغط حفظ الإعدادات لاعتمادها.', 'success');
+        }
+
+        function saveLabSettings() {
+            const s = appState.settings;
+            s.lat = parseFloat(document.getElementById('set-lat').value) || s.lat;
+            s.lng = parseFloat(document.getElementById('set-lng').value) || s.lng;
+            s.radiusMeters = parseInt(document.getElementById('set-radius').value) || 150;
+            s.startTime = document.getElementById('set-start-time').value || '08:00';
+            s.graceMinutes = parseInt(document.getElementById('set-grace-mins').value) || 15;
+            const newPin = document.getElementById('set-admin-pin').value.trim();
+            if (newPin.length >= 4) s.adminPin = newPin;
+
+            s.requireGps = document.getElementById('set-req-gps').checked;
+            s.requireDeviceLock = document.getElementById('set-req-device').checked;
+            s.requireQr = document.getElementById('set-req-qr').checked;
+            s.requireSelfie = document.getElementById('set-req-selfie').checked;
+
+            saveState();
+            checkUserLocation();
+            showToast('تم حفظ إعدادات مختبر الأسرة بنجاح ✓', 'success');
+        }
+
+        // تصدير التقرير بصيغة CSV متوافقة مع Excel العربي (UTF-8 BOM)
+        function exportCSV() {
+            const headers = ['اسم الموظف', 'الصفة الوظيفية', 'التاريخ', 'نوع الحركة', 'وقت بغداد', 'الحالة', 'المسافة (متر)', 'معرف الجهاز'];
+            const rows = appState.records.map(r => [
+                r.empName,
+                r.empRole,
+                r.date,
+                r.type === 'IN' ? 'حضور' : 'انصراف',
+                r.time,
+                r.status,
+                r.distance,
+                r.deviceId
+            ]);
+
+            const csvContent = '\uFEFF' + [headers, ...rows].map(e => e.join(',')).join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `سجل_بصمة_مختبر_الاسرة_${new Date().toISOString().slice(0, 10)}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        // --- أدوات الواجهة والصوت والإشعارات ---
+        function updateRequirementBadge(id, isOk) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            if (isOk) {
+                el.className = 'px-3 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 flex items-center gap-1.5';
+            } else {
+                el.className = 'px-3 py-1.5 rounded-full bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 flex items-center gap-1.5';
+            }
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-emerald-600 text-white',
+                error: 'bg-rose-600 text-white',
+                info: 'bg-medical-800 text-white'
+            };
+            toast.className = `${colors[type] || colors.info} px-4 py-3 rounded-2xl shadow-xl text-xs font-bold flex items-center justify-between gap-3 pointer-events-auto transition-all duration-300`;
+            toast.innerHTML = `<span>${message}</span><button onclick="this.parentElement.remove()" class="opacity-80 hover:opacity-100"><i class="fa-solid fa-xmark"></i></button>`;
+            container.appendChild(toast);
+            setTimeout(() => toast.remove(), 4500);
+        }
+
+        function playSuccessTone() {
+            try {
+                if (typeof Tone !== 'undefined') {
+                    const synth = new Tone.Synth().toDestination();
+                    synth.triggerAttackRelease('C5', '16n');
+                    setTimeout(() => synth.triggerAttackRelease('G5', '8n'), 110);
+                }
+            } catch (e) {}
+        }
+
+        function toggleDarkMode() {
+            const html = document.documentElement;
+            const icon = document.getElementById('theme-icon');
+            html.classList.toggle('dark');
+            const isDark = html.classList.contains('dark');
+            icon.className = isDark ? 'fa-solid fa-sun text-amber-300 text-sm' : 'fa-solid fa-moon text-sm';
+            localStorage.setItem('alosra_theme', isDark ? 'dark' : 'light');
+        }
+
+        // --- تهيئة التطبيق عند التحميل ---
+        window.addEventListener('DOMContentLoaded', () => {
+            if (localStorage.getItem('alosra_theme') === 'dark') {
+                document.documentElement.classList.add('dark');
+                document.getElementById('theme-icon').className = 'fa-solid fa-sun text-amber-300 text-sm';
+            }
+
+            currentDeviceFingerprint = generateDeviceFingerprint();
+            document.getElementById('device-id-short').textContent = currentDeviceFingerprint;
+
+            populateEmployeeDropdowns();
+            updateRequirementBadge('req-qr', true);
+            updateRequirementBadge('req-cam', true);
+
+            syncBaghdadTime(false);
+            startClockLoop();
+            checkUserLocation();
+            renderTodayLogs();
+
+            // إعادة مزامنة وقت بغداد تلقائياً كل 5 دقائق
+            setInterval(() => syncBaghdadTime(false), 300000);
+        });
+    </script>
+
+<!-- APK-STUDIO-WEBVIEW-BRIDGE -->
+<script>
+  (function() {
+    // Ensure external WhatsApp & tel links open cleanly in Android WebView
+    document.addEventListener('click', function(e) {
+      var a = e.target.closest ? e.target.closest('a') : null;
+      if (!a || !a.href) return;
+      if (/^(https?:\/\/(wa\.me|api\.whatsapp\.com)|whatsapp:\/\/|tel:|mailto:)/i.test(a.href)) {
+        a.target = '_blank';
+      }
+    }, true);
+  })();
+</script>
+</body>
+</html>

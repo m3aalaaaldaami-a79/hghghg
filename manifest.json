@@ -1,0 +1,18 @@
+{
+  "name": "البصمة الذكية | مختبر الأسرة ل",
+  "short_name": "البصمة الذكية | مختبر الأسرة ل",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "dir": "rtl",
+  "lang": "ar",
+  "background_color": "#059669",
+  "theme_color": "#047857",
+  "icons": [
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
